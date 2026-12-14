@@ -1307,7 +1307,7 @@ function selectionChanged(el){
 function handle(e){
  const a=e.target.closest('a[href^="#"]');
  if(a){jumpMark=a.dataset?.jump==='mark';if(modal.open)modal.close();
- if(parts[0]==='review'&&a.hash.startsWith('#retry/')){e.preventDefault();beginReview([a.hash.slice(7)]);return}
+ if(parts[0]==='review'&&!a.dataset?.jump&&a.hash.startsWith('#retry/')){e.preventDefault();beginReview([a.hash.slice(7)]);return}
  if(a.classList.contains('skip')){e.preventDefault();main.focus()}else if(a.hash===location.hash){e.preventDefault();render()}return}
  const el=e.target.closest('[data-action]');if(!el)return;
  const [cmd,id]=el.dataset.action.split(':');
