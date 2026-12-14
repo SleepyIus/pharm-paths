@@ -1,0 +1,21 @@
+# Pharmacology Study Paths
+
+Independent RN pharmacology review. This student study aid is unaffiliated with ATI or the listed educators. The practice questions are original, and scores do not predict an ATI result.
+
+Open [the pathway](index.html) or [the teaching audit](audit.html). The site works as two static HTML pages with no build step. For GitHub Pages, serve the root of the main branch.
+
+## Study flow
+
+Start a chapter and follow Next through the overview, topic lessons, checks and clinical application. The full route includes 49 chapters, 273 lessons, nine fast reviews, two mixed blocks and five patient cases. The teaching audit distinguishes name recognition from other mentions. The chapter references use the RN 8.0 edition.
+
+## Private study materials
+
+The book, guide PDFs, reviewer sheets and study backups stay off the site. The lessons and practice work without them. Local PDFs lets you select compatible copies from your device for one tab. Select Book.pdf, Reviewed.pdf or the numbered S001.pdf through S220.pdf files if you have the corresponding private study kit. S201 uses S012. Choose Show PDF to read locally, or use the PDF link to open a separate tab. The local viewer uses PDF.js under the Apache 2.0 license included in the HTML. Videos can play in the app when the creator allows embedding. Select the title to open the original site.
+
+## Study tools
+
+Use Notes for a shared lesson note or a note on just one step. Select text to copy a passage into a note, highlight it in four colors, underline it or strike it out. Review brings together searchable notes, highlights, bookmarks and a reflection log. Compare lessons in each chapter, hide columns to recall them and follow a lesson title back to the pathway. Additional practice includes three optional formats and twelve simulated ECG strips from Adult Nursing II. It stays separate from the 1,483 scored questions.
+
+Use R for the reading bar on a large display and E to open an explanation. Refresh app reloads the current step after saving. Move progress supports a file or a copyable code, preview, merge, replace and undo of the last import. Older PHARM1 codes remain readable. Appearance settings stay on the current device.
+
+Progress is stored in your browser. To move progress from another copy, select Move progress there, save a backup, then load the backup on this site. Keep notes and backup files private.
