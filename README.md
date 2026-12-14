@@ -6,7 +6,7 @@ Open [the pathway](index.html) or [the teaching audit](audit.html). The site wor
 
 ## Study flow
 
-Start a chapter and follow Next through the overview, topic lessons, checks and clinical application. The full route includes 49 chapters, 273 lessons, nine fast reviews, two mixed blocks and five patient cases. The teaching audit distinguishes name recognition from other mentions. The chapter references use the RN 8.0 edition.
+Follow Next through eight learning paths and 48 sections. Predict an outcome, learn one concept at a time and apply it to a patient. The 45 new decisions have their own feedback and review list. Use the ATI chapter index for targeted lookup. The full route includes 49 chapters, 273 lessons, nine fast reviews, two mixed blocks and five patient cases. The teaching audit distinguishes name recognition from other mentions. The chapter references use the RN 8.0 edition.
 
 ## Private study materials
 
