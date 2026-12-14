@@ -165,6 +165,7 @@ dialog{width:min(92%,540px);max-height:85dvh;color:var(--ink);background:var(--p
 .pdf-full{display:flex;flex-direction:column}.pdf-full .pdf-view{flex:1;max-height:none}.pdf-full iframe{height:100%}body:has(.pdf-full){overflow:hidden}
 footer .row,.cardtools,.chapter-intro .smallrow{flex-wrap:wrap}.chapter-intro .btn{margin-top:8px}
 @media(max-width:520px){.highlight-colors{gap:3px}.highlight-toolbar .highlight-swatch{width:36px;min-width:36px}.highlight-toolbar .quote-note,.highlight-toolbar .highlight-cancel{padding:6px;font-size:13px}.notebook-entry .split{flex-wrap:wrap}.compare-card{padding:14px}.compare-card .smallrow{gap:4px}.compare-card .smallrow button{font-size:13px;min-height:42px}.table-scroll td,.table-scroll th{padding:9px}.pdf-tools{gap:2px}}
+.highlight-toolbar.above-selection{top:calc(10px + env(safe-area-inset-top));bottom:auto}
 .item[data-action^="reader"]{width:100%}#file-count{margin:12px 0}#file-open:empty{display:none}footer .row{flex-wrap:wrap}
 </style><!-- Lucide icon license
 ISC License
@@ -430,7 +431,7 @@ SOFTWARE.
       const existing=colors.find(color=>hasStyle(items,color))||records.filter(h=>items.some(item=>overlaps(h,item))).map(core.highlightColor).find(color=>colors.includes(color));
       pending={items,screen,locked:locked||Boolean(same&&pending.locked),color:same?pending.color:(existing||lastColor)};
       updatePalette();
-      bar.hidden=false;notice.hidden=true;
+      bar.hidden=false;notice.hidden=true;if(!same)placePalette();
     }
     function blocks(){return card?[...card.querySelectorAll('[data-highlight-block]')]:[];}
     function selected(){
@@ -532,7 +533,7 @@ SOFTWARE.
       const start=Number(mark.dataset.markStart),end=Number(mark.dataset.markEnd);
       controls([{block:block.dataset.highlightBlock,start,end,quote:block.textContent.slice(start,end)}],true);
     }
-    function keepSelection(event){const entries=selected();if(entries.length)controls(entries,true);event.preventDefault();}
+    function keepSelection(event){const entries=selected();if(entries.length)controls(entries,true);else if(pending)pending.locked=true;if(event.type==='mousedown')event.preventDefault();}
     function openPalette(){
       const entries=selected();
       if(entries.length)controls(entries,true);
@@ -540,7 +541,7 @@ SOFTWARE.
       else message('Select some lesson text, then tap Highlight.');
     }
     // Capture native selection before touching either set of controls.
-    for(const event of ['pointerdown','mousedown'])bar.addEventListener(event,e=>{if(pending)pending.locked=true;e.preventDefault();});
+    for(const event of ['pointerdown','mousedown'])bar.addEventListener(event,keepSelection);
     for(const button of bar.querySelectorAll('[data-color]'))button.addEventListener('click',()=>{
       if(!pending)return;lastColor=button.dataset.color;pending.color=lastColor;updatePalette();
     });
@@ -569,7 +570,63 @@ SOFTWARE.
       const mark=event.target.closest?.('mark.user-highlight');
       if(mark&&card?.contains(mark)&&['Enter',' '].includes(event.key)){event.preventDefault();editMark(mark);bar.querySelector('[data-style]').focus();}
     });
-    function unmount(){clearTimeout(timer);dismiss();card=null;screen=null;records=[];notice.hidden=true;}
+// Keep the palette away from a low selection and the Highlight button on short screens.
+    function placePalette(){
+      bar.classList.remove('above-selection');
+      if(innerWidth>800&&!(navigator.maxTouchPoints>0))return;
+      const sel=window.getSelection();
+      if(!sel?.rangeCount||sel.isCollapsed)return;
+      const text=sel.getRangeAt(0).getBoundingClientRect();
+      const action=card?.querySelector('.highlight-trigger')?.getBoundingClientRect();
+      const low=bar.getBoundingClientRect().top-18;
+      if(text.top>bar.offsetHeight+46&&(text.bottom>=low||(action&&action.bottom>=low&&action.top<innerHeight+80)))
+        bar.classList.add('above-selection');
+    }
+
+    // Prefer native word selection and handle dragging. Some touch browsers release a
+    // stationary long press without creating a range. Only fill that gap on plain text.
+    let press=null,holdTimer;
+    function stopPress(){press=null;clearTimeout(holdTimer)}
+    const hasRange=()=>window.getSelection()?.isCollapsed===false;
+    function wordAt(block,x,y){
+      const pos=document.caretPositionFromPoint?.(x,y)||document.caretRangeFromPoint?.(x,y);
+      const node=pos?.offsetNode??pos?.startContainer,offset=pos?.offset??pos?.startOffset;
+      if(node?.nodeType!==Node.TEXT_NODE||!block.contains(node))return;
+      for(const word of node.data.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[-‑'’./][\p{L}\p{M}\p{N}]+)*/gu)){
+        if(word.index>offset)break;
+        const end=word.index+word[0].length;
+        if(end<offset)continue;
+        const range=document.createRange();
+        range.setStart(node,word.index);range.setEnd(node,end);
+        if([...range.getClientRects()].some(r=>x>=r.left-2&&x<=r.right+2&&y>=r.top-3&&y<=r.bottom+3))return range;
+      }
+    }
+    const touchOpts={passive:true,capture:true};
+    document.addEventListener('touchstart',e=>{
+      stopPress();
+      const block=e.target.closest?.('[data-highlight-block]');
+      if(e.touches.length!==1||!block||!card?.contains(block)||hasRange()||
+         e.target.closest('a,button,label,input,select,textarea,[contenteditable],mark,summary'))return;
+      const t=e.touches[0];
+      press={block,x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now(),screen};
+    },touchOpts);
+    function moved(t){return !t||t.identifier!==press.id||Math.hypot(t.clientX-press.x,t.clientY-press.y)>10}
+    document.addEventListener('touchmove',e=>{if(press&&moved(e.touches[0]))stopPress()},touchOpts);
+    for(const event of ['touchcancel','contextmenu','scroll'])document.addEventListener(event,stopPress,touchOpts);
+    document.addEventListener('selectionchange',()=>{if(hasRange())stopPress()});
+    document.addEventListener('touchend',e=>{
+      if(!press||e.touches.length||moved(e.changedTouches[0])||hasRange()||performance.now()-press.time<600)return stopPress();
+      const held=press;press=null;
+      holdTimer=setTimeout(()=>{
+        if(held.screen!==screen||!card?.contains(held.block)||hasRange()||document.hidden||document.querySelector('dialog[open]'))return;
+        const range=wordAt(held.block,held.x,held.y);
+        if(!range)return;
+        const sel=window.getSelection();
+        sel.removeAllRanges();sel.addRange(range);
+        const entries=selected();if(entries.length)controls(entries);
+      },130);
+    },touchOpts);
+    function unmount(){stopPress();clearTimeout(timer);dismiss();card=null;screen=null;records=[];notice.hidden=true;}
     function mount(root,id){
       unmount();if(!root||!id)return;card=root;screen=id;
       for(const choice of card.querySelectorAll('.choice')){
