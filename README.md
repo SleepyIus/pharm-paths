@@ -6,7 +6,7 @@ Open [the pathway](index.html) or [the teaching audit](audit.html). The site wor
 
 ## Study flow
 
-Follow Next through eight learning paths and 48 sections. Predict an outcome, learn one concept at a time and apply it to a patient. The 45 new decisions have their own feedback and review list. Use the ATI chapter index for targeted lookup. Each lesson builds toward a new application. Its five associated checks include cumulative questions that return once their prerequisites have appeared. The full route includes 49 chapters, 273 lessons, nine fast reviews, two mixed blocks and five patient cases. The teaching audit distinguishes name recognition from other mentions. The chapter references use the RN 8.0 edition.
+Follow Next through eight learning paths and 48 sections. Predict an outcome, learn one concept at a time and apply it to a patient. The 45 new decisions have their own feedback and review list. Use the ATI chapter index for targeted lookup. Each lesson builds toward a new application. Its five associated checks include cumulative questions that return once their prerequisites have appeared. The full route includes 49 chapters, 273 lessons, nine fast reviews, two mixed blocks and five patient cases. The 270 drug comparisons appear within 235 lessons. Visit [Drug comparisons](index.html#additions) for a separate reading count and a shortcut to new examples in lessons already studied. The [reviewer map](audit.html#sheets) links all 220 reviewer sheet numbers to teaching. The [medication audit](audit.html#drugs) lists 391 expanded index entries. The sheet map covers selected concepts, and does not reproduce every item in the source PDFs. The chapter references use the RN 8.0 edition.
 
 ## Private study materials
 
