@@ -8,6 +8,12 @@ Open [the pathway](index.html) or [the teaching audit](audit.html). The site wor
 
 Follow Next through eight learning paths and 48 sections. Predict an outcome, learn one concept at a time and apply it to a patient. The 45 new decisions have their own feedback and review list. Use the ATI chapter index for targeted lookup. Each lesson builds toward a new application. Its five associated checks include cumulative questions that return once their prerequisites have appeared. The full route includes 49 chapters, 273 lessons, nine fast reviews, two mixed blocks and five patient cases. The 270 drug comparisons appear within 235 lessons. Visit [Drug comparisons](index.html#additions) for a separate reading count and a shortcut to new examples in lessons already studied. The [reviewer map](audit.html#sheets) links all 220 reviewer sheet numbers to teaching. The [medication audit](audit.html#drugs) lists 391 expanded index entries. The sheet map covers selected concepts, and does not reproduce every item in the source PDFs. The chapter references use the RN 8.0 edition.
 
+## Videos in the learning sequence
+
+[Videos](index.html#library/videos) follows pathway order. All 161 optional resources have a designated viewing point, a purpose and a prompt to apply the idea. The 121 YouTube videos offer Watch here. The other 40 open on Level Up RN. Internet access is required. Choose Mark watched or Save for later for manual tracking. Neither viewing nor skipping changes a score. One record follows a video across all its appearances and travels with Move progress.
+
+[Find the viewing points](audit.html#videos). Related concept links in the 270 comparisons can review a class or skill shared by several drugs. Use the written step for the individual drug. Case reviews follow the decision and the final review uses missed or guessed responses.
+
 ## Private study materials
 
 The book, guide PDFs, reviewer sheets and study backups stay off the site. The lessons and practice work without them. Local PDFs lets you select compatible copies from your device for one tab. Select Book.pdf, Reviewed.pdf or the numbered S001.pdf through S220.pdf files if you have the corresponding private study kit. S201 uses S012. Choose Show PDF to read locally, or use the PDF link to open a separate tab. The local viewer uses PDF.js under the Apache 2.0 license included in the HTML. Videos can play in the app when the creator allows embedding. Select the title to open the original site.
