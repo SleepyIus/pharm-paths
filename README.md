@@ -24,4 +24,4 @@ Use Notes for a shared lesson note or a note on just one step. Select text to co
 
 Use R for the reading bar on a large display and E to open an explanation. Refresh app reloads the current step after saving. Move progress supports a file or a copyable code, preview, merge, replace and undo of the last import. Older PHARM1 codes remain readable. Appearance settings stay on the current device.
 
-Progress is stored in your browser. To move progress from another copy, select Move progress there, save a backup, then load the backup on this site. Keep notes and backup files private.
+Progress is stored in your browser. Tabs on the same site check for newer work before saving. If two tabs change the same item in incompatible ways, save a backup of the conflicting tab before loading the saved version. To move progress from another copy, select Move progress there, save a backup, then load the backup on this site. Keep notes and backup files private.
