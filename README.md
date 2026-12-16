@@ -2,7 +2,13 @@
 
 Independent RN pharmacology review. This student study aid is unaffiliated with ATI or the listed educators. The practice questions are original, and scores do not predict an ATI result.
 
-Open [the pathway](index.html) or [the teaching audit](audit.html). The site works as two static HTML pages with no build step. For GitHub Pages, serve the root of the main branch.
+Open [the pathway](index.html) or [the teaching audit](audit.html). The site consists of static HTML files. For GitHub Pages, serve the root of the main branch.
+
+## Cardiac guideline links
+
+On iPhone and iPad the cardiac Alternate links open a separate PDF.js reader at [oxygen therapy](guideline.html#oxygen), [adenosine](guideline.html#adenosine) or [bradycardia](guideline.html#bradycardia). Full PDF opens the external source and may download the document. Other devices keep the direct links.
+
+The reader requests byte ranges for two public PDFs via [cors.dev](https://cors.dev/privacy) only when opened. It checks the SHA-256 digest of each file before rendering. A network failure or revision to a file shows a retry option and the original link. The reader has no progress, note or private file handling. No PDF is included in the repository.
 
 ## Study flow
 

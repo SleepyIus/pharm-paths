@@ -989,22 +989,29 @@ const alternateSources=new Map(Object.entries({
  },
  "https://www.ahajournals.org/doi/pdf/10.1161/CIR.0000000000001309?download=true#page=17": {
   "name": "ACC Georgia · PDF p. 19",
+  "reader": "oxygen",
   "url": "https://accga.org/wp-content/uploads/2025-acc-aha-acep-naemsp-scai-guideline-for-the-management-of-patients-with-acute-coronary-syndromes.pdf#page=19"
  },
  "https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-advanced-life-support": {
   "name": "Periop360 · PDF p. 29",
+  "reader": "adenosine",
   "url": "https://www.periop360.net/wp-content/uploads/2026/08/Part-9-Adult-Advanced-Life-Support-AHA-2025.pdf#page=29",
   "rhythm": {
    "name": "Periop360 · PDF p. 36",
+   "reader": "bradycardia",
    "url": "https://www.periop360.net/wp-content/uploads/2026/08/Part-9-Adult-Advanced-Life-Support-AHA-2025.pdf#page=36"
   }
  }
 }));
+// iPadOS can request desktop sites and identify itself as a Mac.
+const appleTouchReader=typeof navigator!=='undefined'&&
+ (/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1));
 function external(url,t,c='ext',context=''){
  const original=externalLink(url,t,c),ref=alternateSources.get(url);
  if(!ref)return original;
  const alt=context==='rhythm'&&ref.rhythm?ref.rhythm:ref;
- const option=externalLink(alt.url,`<b>Alternate</b> ${safe(alt.name)}`,'source-option');
+ const destination=appleTouchReader&&alt.reader?'guideline.html#'+alt.reader:alt.url;
+ const option=externalLink(destination,`<b>Alternate</b> ${safe(alt.name)}`,'source-option');
  return `<span class="source-pair${c==='item'?' source-row':''}">${original}${option}</span>`
 }
 const doc=(p,t,b='Reviewed')=>localRef(b,p,ic('file-text',16)+' '+safe(t)),book=(p,t)=>doc(p,t||'Book PDF '+p,'Book');
