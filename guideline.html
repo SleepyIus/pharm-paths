@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ShNXStm0vUjiZnaEadOlhSrFQlcIQY6wjeF+XHaFjGA=' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://proxy.cors.dev/https://accga.org/wp-content/uploads/2025-acc-aha-acep-naemsp-scai-guideline-for-the-management-of-patients-with-acute-coronary-syndromes.pdf https://proxy.cors.dev/https://www.periop360.net/wp-content/uploads/2026/08/Part-9-Adult-Advanced-Life-Support-AHA-2025.pdf; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DlfBfJYCwTQOZsV+53EPnjlzOD0HMJP34x6j3dITfT8=' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://proxy.cors.dev/https://accga.org/wp-content/uploads/2025-acc-aha-acep-naemsp-scai-guideline-for-the-management-of-patients-with-acute-coronary-syndromes.pdf https://proxy.cors.dev/https://www.periop360.net/wp-content/uploads/2026/08/Part-9-Adult-Advanced-Life-Support-AHA-2025.pdf; base-uri 'none'; form-action 'none'">
 <title>Guideline reader · Study Paths</title>
 <meta name="theme-color" content="#124b45">
 <link rel="icon" href="data:,">
@@ -573,7 +573,7 @@ function withProgressLock(action){
 /* Personal text markings. Anchors store exact text and offsets, never HTML. */
 (function () {
   'use strict';
-  function create({getState,onChange,onQuote}) {
+  function create({getState,onChange,onQuote,host=document.body}) {
     const core=window.StudyCore,colors=['yellow','green','blue','pink'];
     let card=null,screen=null,pending=null,records=[],timer=0,noticeTimer=0,lastColor='yellow';
     const bar=document.createElement('div');
@@ -581,7 +581,7 @@ function withProgressLock(action){
     bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Text formatting');
     bar.innerHTML=`<div class="highlight-colors" role="group" aria-label="Color">${colors.map(color=>`<button type="button" class="highlight-swatch" data-color="${color}" data-highlight-color="${color}" aria-label="${color[0].toUpperCase()+color.slice(1)}" title="${color[0].toUpperCase()+color.slice(1)}" aria-pressed="false"><span aria-hidden="true">✓</span></button>`).join('')}<button type="button" class="quote-note">Note</button><button type="button" class="highlight-cancel" aria-label="Dismiss formatting controls">Done</button></div><div class="highlight-formats" role="group" aria-label="Apply style in selected color"><button type="button" data-style="solid" aria-label="Solid highlight" aria-pressed="false">Solid</button><button type="button" data-style="underline" aria-pressed="false"><span class="underline-label">Underline</span></button><button type="button" data-style="strike" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false"><span class="strike-label">Strike</span></button><button type="button" class="highlight-remove" aria-label="Remove formatting">Remove</button></div>`;
     const notice=document.createElement('div');notice.className='highlight-notice';notice.setAttribute('role','status');notice.hidden=true;
-    document.body.append(bar,notice);
+    host.append(bar,notice);
     const isControl=node=>bar.contains(node)||Boolean(node?.closest?.('.highlight-trigger'));
     const overlaps=(a,b)=>a.block===b.block&&a.start<b.end&&b.start<a.end;
     function dismiss(clear=false){pending=null;bar.hidden=true;if(clear)window.getSelection()?.removeAllRanges();}
@@ -615,13 +615,17 @@ function withProgressLock(action){
       updatePalette();
       bar.hidden=false;notice.hidden=true;if(!same)placePalette();
     }
-    function blocks(){return card?[...card.querySelectorAll('[data-highlight-block]')]:[];}
+    function owns(node){
+      const el=node?.nodeType===3?node.parentElement:node;
+      return card?.contains(el)&&el.closest?.('.pdf-sheet')===card.closest('.pdf-sheet')
+    }
+    function blocks(){return card?[...card.querySelectorAll('[data-highlight-block]')].filter(owns):[];}
     function selected(){
       const selection=window.getSelection();
       if(!card||!screen||!selection||selection.isCollapsed||selection.rangeCount!==1)return[];
       const range=selection.getRangeAt(0);
       // Native selections may end on a paragraph's parent rather than its text.
-      if(!card.contains(range.startContainer)||!card.contains(range.endContainer)||range.toString().length>10000)return[];
+      if(!owns(range.startContainer)||!owns(range.endContainer)||range.toString().length>10000)return[];
       const entries=[];
       for(const block of blocks()){
         if(!block.getClientRects().length||!range.intersectsNode(block))continue;
@@ -643,7 +647,7 @@ function withProgressLock(action){
     }
     function paint(){
       if(!card)return;
-      for(const mark of card.querySelectorAll('mark.user-highlight')){const parent=mark.parentNode;mark.replaceWith(document.createTextNode(mark.textContent));parent.normalize();}
+      for(const mark of card.querySelectorAll('mark.user-highlight')){if(!owns(mark))continue;const parent=mark.parentNode;mark.replaceWith(document.createTextNode(mark.textContent));parent.normalize();}
       records=core.highlightRanges(getState().highlights?.[screen]||[]);
       const textByBlock=new Map(blocks().map(block=>[block.dataset.highlightBlock,block.textContent]));
       let moved=false;
@@ -746,12 +750,12 @@ function withProgressLock(action){
       const entries=selected();
       if(entries.length){if(event.target.closest?.('.choice'))event.preventDefault();controls(entries);return;}
       const mark=event.target.closest?.('mark.user-highlight');
-      if(mark&&card.contains(mark)){event.preventDefault();editMark(mark);}
+      if(mark&&owns(mark)){event.preventDefault();editMark(mark);}
     },true);
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&!bar.hidden){event.preventDefault();dismiss(true);}
       const mark=event.target.closest?.('mark.user-highlight');
-      if(mark&&card?.contains(mark)&&['Enter',' '].includes(event.key)){event.preventDefault();editMark(mark);bar.querySelector('[data-style]').focus();}
+      if(mark&&owns(mark)&&['Enter',' '].includes(event.key)){event.preventDefault();editMark(mark);bar.querySelector('[data-style]').focus();}
     });
 // Keep the palette away from a low selection and the Highlight button on short screens.
     function placePalette(){
@@ -788,7 +792,7 @@ function withProgressLock(action){
     document.addEventListener('touchstart',e=>{
       stopPress();
       const block=e.target.closest?.('[data-highlight-block]');
-      if(e.touches.length!==1||!block||!card?.contains(block)||hasRange()||
+      if(e.touches.length!==1||!block||!owns(block)||hasRange()||
          e.target.closest('a,button,label,input,select,textarea,[contenteditable],mark,summary'))return;
       const t=e.touches[0];
       const rect=block.getBoundingClientRect();
@@ -859,7 +863,11 @@ async function pdfEngine(){
    return URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
   };
   const engine=await import(await moduleUrl('engine'));
-  engine.GlobalWorkerOptions.workerSrc=await moduleUrl('worker');
+  const source=await moduleUrl('worker');
+  // A file URL has an opaque origin in WebKit. Load the bundled PDF worker
+  // through PDF.js's in-page adapter there to avoid cross-origin imports.
+  if(location.protocol==='file:')await import(source);
+  else engine.GlobalWorkerOptions.workerSrc=source;
   return engine
  })();
  return enginePromise
@@ -872,6 +880,7 @@ const pendingChanges=new Map();
 const annotationState={notes:{},highlights:{}};
 let saving=null,blocked=false,focusedKey='',layer=null,sheet=null,screenID='',locateTimer;
 const notePrefix=()=> 'page-'+screenID;
+const pageNoteKey=notePrefix;
 const matchesPage=k=>k===notePrefix()||k.startsWith(notePrefix()+'/');
 function studyRecord(){
  const raw=localStorage.getItem(storeKey);
@@ -998,7 +1007,7 @@ function drawNoteLinks(){
  sheet.querySelector('.note-indicators').replaceChildren();
  const saved=pageNotes();
  $('#notes').textContent='Notes'+(saved.length?' ('+saved.length+')':'');
- for(const [key] of saved)if(key!==notePrefix()){
+ for(const [key] of saved)if(key!==pageNoteKey()){
   const [start,end]=key.slice(notePrefix().length+1).split('/').map(Number);
   indicate(passageRange(start,end),'attached',key)
  }
@@ -1016,7 +1025,7 @@ function locatePassage(start,end){
 }
 function editPassage(key,quote){
  focusedKey=key;
- $('#notes-title').textContent=(key===notePrefix()?'Page note':'Passage note')+' · '+page;
+ $('#notes-title').textContent=(key===pageNoteKey()?'Page note':'Passage note')+' · '+page;
  $('#page-notes').hidden=true;$('#note-editor').hidden=false;
  noteText.value=annotationState.notes[key]||'';
  saveStatus(warning.hidden?'Saves automatically on this device.':warning.textContent);
@@ -1034,12 +1043,12 @@ function showNotes(){
  $('#notes-title').textContent='Notes · Page '+page;
  $('#note-editor').hidden=true;$('#page-notes').hidden=false;
  const list=$('#note-list');list.replaceChildren();
- $('#page-note').textContent=annotationState.notes[notePrefix()]?'Edit page note':'Add a page note';
+ $('#page-note').textContent=annotationState.notes[pageNoteKey()]?'Edit page note':'Add a page note';
  for(const [key,value] of pageNotes()){
   const b=document.createElement('button');
-  b.textContent=(key===notePrefix()?'Page · ':'')+value;
+  b.textContent=(key===pageNoteKey()?'Page · ':'')+value;
   b.onclick=()=>{
-   if(key!==notePrefix())locatePassage(...key.slice(notePrefix().length+1).split('/').map(Number));
+   if(key!==pageNoteKey())locatePassage(...key.slice(notePrefix().length+1).split('/').map(Number));
    editPassage(key)
   };
   list.append(b)
@@ -1048,9 +1057,9 @@ function showNotes(){
 }
 $('#notes').onclick=()=>{stopSelecting();refreshAnnotations();showNotes()};
 $('#all-notes').onclick=showNotes;
-$('#page-note').onclick=()=>editPassage(notePrefix());
+$('#page-note').onclick=()=>editPassage(pageNoteKey());
 $('#close-notes').onclick=()=>notebook.close();
-notebook.onclose=()=>{focusedKey='';drawNoteLinks()};
+notebook.onclose=()=>{if(!notebook.open){focusedKey='';drawNoteLinks()}};
 noteText.oninput=()=>{
  if(!focusedKey)return;
  const value=noteText.value;

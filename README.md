@@ -2,7 +2,7 @@
 
 Independent RN pharmacology review. This student study aid is unaffiliated with ATI or the listed educators. The practice questions are original, and scores do not predict an ATI result.
 
-Open [the pathway](index.html) or [the teaching audit](audit.html). The site consists of static HTML files. For GitHub Pages, serve the root of the main branch.
+Open [the pathway](index.html) or [the teaching audit](audit.html). For GitHub Pages, serve the static files at the root of the main branch, including the OCR worker.
 
 ## Cardiac guideline links
 
@@ -25,6 +25,12 @@ Follow Next through eight learning paths and 48 sections. Predict an outcome, le
 ## Private study materials
 
 The book, guide PDFs, reviewer sheets and study backups stay off the site. The lessons and practice work without them. Local PDFs lets you select compatible copies from your device for one tab. Select Book.pdf, Reviewed.pdf or the numbered S001.pdf through S220.pdf files if you have the corresponding private study kit. S201 uses S012. Choose Show PDF to read locally, or use the PDF link to open a separate tab. The local viewer uses PDF.js under the Apache 2.0 license included in the HTML. Videos can play in the app when the creator allows embedding. Select the title to open the original site.
+
+Choose **Local PDFs → Choose PDFs → Show PDF**. Long press a word, or use Select and tap the first and last words. Adjust color and style or tap Note. Tap a mark to edit or remove it. Notes also supports a note for the whole page. The reader corrects the first page of the original S080 and recognizes the corrected edition as the same file.
+
+Image-only pages scan automatically. Use Scan text for a page with missing text. PDF text returns to the original layer where available. OCR and original text each have their own passage positions. Check recognized words against the page, especially medication names and doses. The English scanner uses [Tesseract.js-core](https://github.com/naptha/tesseract.js-core) and [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) under Apache 2.0. The site loads the engine on demand from ocr-worker.js. Recognition runs on your device.
+
+Reconnect the same PDF in the same browser after a reload. Review links reopen the page and passage. The saved record includes a file fingerprint, selected words, formatting and notes. The PDF and full scan stay out of backups. Use Move progress before changing browsers or clearing site data.
 
 ## Study tools
 
