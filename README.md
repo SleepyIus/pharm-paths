@@ -8,7 +8,9 @@ Open [the pathway](index.html) or [the teaching audit](audit.html). The site con
 
 On iPhone and iPad the cardiac Alternate links open a separate PDF.js reader at [oxygen therapy](guideline.html#oxygen), [adenosine](guideline.html#adenosine) or [bradycardia](guideline.html#bradycardia). Full PDF opens the external source and may download the document. Other devices keep the direct links.
 
-The reader requests byte ranges for two public PDFs via [cors.dev](https://cors.dev/privacy) only when opened. It checks the SHA-256 digest of each file before rendering. A network failure or revision to a file shows a retry option and the original link. The reader has no progress, note or private file handling. No PDF is included in the repository.
+Long press a word and adjust the selection, or choose Select and tap the first and last words. Pick yellow, green, blue or pink, then Solid, Underline or Strike. Tap a mark to edit it or choose Remove. Note attaches a quote to the passage. Notes lists the current page’s notes and lets you write a page note. Review opens saved PDF passages, and Move progress includes PDF annotations along with lesson work.
+
+The reader requests byte ranges for two public PDFs via [cors.dev](https://cors.dev/privacy) only when opened. It checks the SHA-256 digest of each file before rendering. A network failure or revision to a file shows a retry option and the original link. Annotations stay in the same browser’s study record. The reader sends no annotations or local files to the relay. No PDF is included in the repository.
 
 ## Study flow
 

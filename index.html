@@ -478,7 +478,7 @@ SOFTWARE.
 /* Personal text markings. Anchors store exact text and offsets, never HTML. */
 (function () {
   'use strict';
-  function create({getState,onChange}) {
+  function create({getState,onChange,onQuote}) {
     const core=window.StudyCore,colors=['yellow','green','blue','pink'];
     let card=null,screen=null,pending=null,records=[],timer=0,noticeTimer=0,lastColor='yellow';
     const bar=document.createElement('div');
@@ -636,8 +636,9 @@ SOFTWARE.
     bar.querySelector('.highlight-remove').addEventListener('click',()=>saveStyle(null));
     bar.querySelector('.quote-note').onclick=()=>{
       if(!pending)return;
-      const quote=pending.items.map(v=>v.quote).join(' … ');
-      dismiss(true);editNote(noteKey(),false,quote)
+      const items=pending.items,quote=items.map(v=>v.quote).join(' … ');
+      dismiss(true);
+      if(onQuote)onQuote(items);else editNote(noteKey(),false,quote)
     };
     bar.querySelector('.highlight-cancel').addEventListener('click',()=>dismiss(true));
     document.addEventListener('selectionchange',selectionChanged);
@@ -695,11 +696,19 @@ SOFTWARE.
       if(e.touches.length!==1||!block||!card?.contains(block)||hasRange()||
          e.target.closest('a,button,label,input,select,textarea,[contenteditable],mark,summary'))return;
       const t=e.touches[0];
-      press={block,x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now(),screen};
+      const rect=block.getBoundingClientRect();
+      press={block,x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now(),screen,left:rect.left,top:rect.top};
     },touchOpts);
     function moved(t){return !t||t.identifier!==press.id||Math.hypot(t.clientX-press.x,t.clientY-press.y)>10}
     document.addEventListener('touchmove',e=>{if(press&&moved(e.touches[0]))stopPress()},touchOpts);
-    for(const event of ['touchcancel','contextmenu','scroll'])document.addEventListener(event,stopPress,touchOpts);
+    for(const event of ['touchcancel','contextmenu'])document.addEventListener(event,stopPress,touchOpts);
+    // A reload can dispatch a delayed scroll event at the already-restored
+    // position. Only cancel a stationary press if its text actually moved.
+    document.addEventListener('scroll',()=>{
+      if(!press)return stopPress();
+      const rect=press.block.getBoundingClientRect();
+      if(Math.abs(rect.left-press.left)>1||Math.abs(rect.top-press.top)>1)stopPress()
+    },touchOpts);
     document.addEventListener('selectionchange',()=>{if(hasRange())stopPress()});
     document.addEventListener('touchend',e=>{
       if(!press||e.touches.length||moved(e.changedTouches[0])||hasRange()||performance.now()-press.time<600)return stopPress();
@@ -1006,11 +1015,23 @@ const alternateSources=new Map(Object.entries({
 // iPadOS can request desktop sites and identify itself as a Mac.
 const appleTouchReader=typeof navigator!=='undefined'&&
  (/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1));
+const guidelineURL='guideline.html#';
+// The same ALS page can be reached from either clinical reference.
+function pdfDestinationForReview(route){
+ const parts=/^pdf\/(acs|als)\/([1-9]\d{0,2})(?:\/(\d{1,6})\/(\d{1,6}))?$/.exec(route);
+ if(!parts)return null;
+ const [,doc,n,start,end]=parts;
+ if(+n>(doc==='acs'?103:40))return null;
+ const id=doc==='acs'?'oxygen':+n>=36?'bradycardia':'adenosine';
+ const subject=doc==='acs'?(+n===19?'Oxygen therapy':'Acute coronary syndromes'):
+  +n===29?'Adenosine for tachycardia':+n===36?'Bradycardia':'Adult advanced life support';
+ return {label:subject+' · PDF page '+n,href:guidelineURL+id+'/'+n+(start?'/'+start+'/'+end:'')}
+}
 function external(url,t,c='ext',context=''){
  const original=externalLink(url,t,c),ref=alternateSources.get(url);
  if(!ref)return original;
  const alt=context==='rhythm'&&ref.rhythm?ref.rhythm:ref;
- const destination=appleTouchReader&&alt.reader?'guideline.html#'+alt.reader:alt.url;
+ const destination=appleTouchReader&&alt.reader?guidelineURL+alt.reader:alt.url;
  const option=externalLink(destination,`<b>Alternate</b> ${safe(alt.name)}`,'source-option');
  return `<span class="source-pair${c==='item'?' source-row':''}">${original}${option}</span>`
 }
@@ -1800,6 +1821,19 @@ function startApp(){
   S.open=a;save();$('[data-action="expand"]').textContent=a.length===13?'Collapse all':'Expand all'
  },true);
  document.addEventListener('click',handle);
+ // Bring PDF work from another tab into an already-open notebook.
+ const refreshNotebook=()=>{
+   if(!['review/notes','review/highlights'].includes(active)||modal.open||document.hidden||saveConflict||importPending)return;
+   const old=savedText;
+   if(!syncProgress()||old===savedText)return;
+   const filter=$('#find-saved')?.value;
+   render(false);
+   const input=$('#find-saved');
+   if(input&&filter){input.value=filter;input.dispatchEvent(new Event('input',{bubbles:true}))}
+ };
+ window.addEventListener('storage',e=>{if(e.key===storeKey)refreshNotebook()});
+ window.addEventListener('pageshow',refreshNotebook);
+ document.addEventListener('visibilitychange',refreshNotebook);
  modal.addEventListener('close',()=>{
    if(modal.open)return;
    modal.querySelectorAll('iframe').forEach(v=>v.remove());
@@ -1988,6 +2022,8 @@ function nameFor(id){
 }
 function screenName(r){
  if(place[r]&&/^(study|patient|decide|repair|finish)\b/.test(r))return place[r].label;
+ const pdf=pdfDestinationForReview(r);
+ if(pdf)return pdf.label;
  const [k,i,n]=r.split('/'),l=L[i],t=T[i];
  if(k==='focus'&&place[r]?.focus)return place[r].label;
  if(k==='learn'&&l?.steps)return l.t+' · '+(l.steps[n]?.[2]||l.steps[n]?.[0]||(+n===l.steps.length+5?'Recap':'Check '+(+n-l.steps.length+1)));
@@ -2021,11 +2057,19 @@ function notebook(kind){
  const marks=kind==='highlights',notes=kind==='notes';
  const items=marks?Object.entries(S.highlights).filter(([r,a])=>a.length):Object.entries(notes?S.notes:S.stars).filter(([k,v])=>notes?!!v?.trim():v);
  let title=marks?'Highlights':notes?'My notes':'Bookmarks';
- const desc=marks?'Select a passage on a teaching or practice screen. Choose a color, then Solid, Underline or Strike. Tap the marked text to edit it.':notes?'Use Notes on a study screen. Lesson notes follow you through every step and check. Step notes return to one screen.':'Use Save on a lesson or question to keep it here.';
+ const desc=marks?'Select text in a lesson, practice screen or guideline. Choose a color, then Solid, Underline or Strike. Tap a saved passage to return to it.':notes?'Lesson notes follow you through every step and check. Step notes return to one screen. PDF notes link back to the page or passage.':'Use Save on a lesson or question to keep it here.';
  return `<section class="box"><div class="split"><h2>${title}</h2><small>${items.length} ${marks?'screens':'entries'}</small></div><p>${desc}</p>
  ${items.length?`<label class="find">${ic('search')}<input id="find-saved" type="search" aria-label="Filter saved study material" placeholder="Filter by topic or text"></label>`:''}
  <div id="entries">${items.map(([k,a])=>{
   const route=marks?k:savedLocation(k),label=marks?screenName(k):nameFor(k);
+  const pdf=pdfDestinationForReview(route);
+  if(pdf){
+   const link=(url,title)=>externalLink(url,text(title),'plain');
+   const lines=marks?StudyCore.highlightRanges(a).filter((h,i,all)=>!i||h.start!==all[i-1].start||h.end!==all[i-1].end)
+    .map(h=>`<p class="marked-quote">${link(pdf.href+'/'+h.start+'/'+h.end,h.quote)}</p>`).join(''):`<p>${text(a)}</p>`;
+   const first=marks&&a.find(StudyCore.validHighlight);
+   return `<div class="notebook-entry"><div class="split">${link(pdf.href+(first?'/'+first.start+'/'+first.end:''),label)}${notes?btn('editnote:'+k,ic('notebook-pen',16)+' Edit','plain'):''}</div>${lines}</div>`
+  }
   const preview=marks?uniq(a.map(h=>h.quote)).map(q=>`<p class="marked-quote">${text(q)}</p>`).join(''):notes?`<p>${text(a)}</p>`:'';
   const action=notes?btn('editnote:'+k,ic('notebook-pen',16)+' Edit','plain'):marks?'':star(k);
   return `<div class="notebook-entry"><div class="split">${href(route,text(label)+ic('arrow-right',16),'plain','data-jump="'+(marks?'mark':'entry')+'"')}${action}</div>${preview}</div>`
