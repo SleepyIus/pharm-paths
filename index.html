@@ -134,6 +134,14 @@ dialog{width:min(92%,540px);max-height:85dvh;color:var(--ink);background:var(--p
 .phase{font-size:15px;color:var(--muted);border-top:1px solid var(--line);padding:15px 0 5px}.phase b{color:var(--ink)}.phase p{margin-top:4px}
 .study-card .callout .fine{font-size:.86em;margin-top:11px}
 @media(max-width:400px){.hero-over{white-space:normal}.study-card .over{font-size:10px;letter-spacing:.075em}}
+.source-pair{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 12px;max-width:100%;min-width:0;vertical-align:middle}
+.source-pair>.ext{min-width:0;max-width:100%}
+.source-row{display:flex;border-top:1px solid var(--line);padding:10px 0}
+.source-row>.item{flex:1 1 260px;min-width:0;border:0;padding:4px 0}
+.source-option{display:inline-flex;justify-content:flex-start;align-items:center;gap:6px;color:var(--teal);background:var(--pale);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14px;font-weight:500;line-height:1.4;min-height:38px;max-width:100%}
+.source-option b{font-weight:700;white-space:nowrap;flex:none}
+.source-option:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:730px){.source-option{min-height:44px}.source-row{gap:6px}.source-row>.item{flex-basis:100%}}
 .has-note,.cardtools .has-note{color:var(--teal);background:var(--pale);border-radius:8px;padding:6px 10px}
 .notebook-entry{padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .notebook-entry .split{align-items:baseline;gap:12px}.notebook-entry .split a{text-align:left;font-weight:700;min-width:0;white-space:normal}.notebook-entry .split button{flex:none}
@@ -961,7 +969,44 @@ const storeKey='rn-pharm-review-2026-v1', today=()=>new Date().toLocaleDateStrin
 const safe=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const text=(s='')=>safe(s).replace(/\n/g,'<br>'),ic=(n,w=18)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[n]||icons.circle}</svg>`;
 const href=(r,t,c='',extra='')=>`<a class="${c}" href="#${safe(r)}" ${extra}>${t}</a>`, btn=(r,t,c='btn',extra='')=>`<button type="button" class="${c}" data-action="${safe(r)}" ${extra}>${t}</button>`;
-const external=(url,t,c='ext')=>`<a href="${safe(url)}" target="_blank" rel="noopener noreferrer" class="${c}">${t} ${ic('arrow-up-right',15)}</a>`;
+const externalLink=(url,t,c='ext')=>`<a href="${safe(url)}" target="_blank" rel="noopener noreferrer" class="${c}">${t} ${ic('arrow-up-right',15)}</a>`;
+const alternateSources=new Map(Object.entries({
+ "https://clinicalinfo.hiv.gov/sites/clinicalinfo/files/guidelines/documents/adult-adolescent-arv/what-to-start-adult-initial-combination-regimens-adolescent-arv.pdf?v=1795188449#page=9": {
+  "name": "UW · Initial therapy",
+  "url": "https://www.hiv.uw.edu/go/antiretroviral-therapy/general-information/core-concept/all#antiretroviral-regimens-initial-therapy"
+ },
+ "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-arv/hla-b-5701-screening": {
+  "name": "NCBI · Abacavir screening",
+  "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK315783/"
+ },
+ "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-arv/drug-characteristics-tables": {
+  "name": "UW · HIV drug guide",
+  "url": "https://www.hiv.uw.edu/page/treatment/drugs"
+ },
+ "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-arv/drug-interactions": {
+  "name": "UW · Drug interactions",
+  "url": "https://www.hiv.uw.edu/go/antiretroviral-therapy/drug-drug-interactions/core-concept/all#acid-suppressive-therapy-supplements"
+ },
+ "https://www.ahajournals.org/doi/pdf/10.1161/CIR.0000000000001309?download=true#page=17": {
+  "name": "ACC Georgia · PDF p. 19",
+  "url": "https://accga.org/wp-content/uploads/2025-acc-aha-acep-naemsp-scai-guideline-for-the-management-of-patients-with-acute-coronary-syndromes.pdf#page=19"
+ },
+ "https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-advanced-life-support": {
+  "name": "Periop360 · PDF p. 29",
+  "url": "https://www.periop360.net/wp-content/uploads/2026/08/Part-9-Adult-Advanced-Life-Support-AHA-2025.pdf#page=29",
+  "rhythm": {
+   "name": "Periop360 · PDF p. 36",
+   "url": "https://www.periop360.net/wp-content/uploads/2026/08/Part-9-Adult-Advanced-Life-Support-AHA-2025.pdf#page=36"
+  }
+ }
+}));
+function external(url,t,c='ext',context=''){
+ const original=externalLink(url,t,c),ref=alternateSources.get(url);
+ if(!ref)return original;
+ const alt=context==='rhythm'&&ref.rhythm?ref.rhythm:ref;
+ const option=externalLink(alt.url,`<b>Alternate</b> ${safe(alt.name)}`,'source-option');
+ return `<span class="source-pair${c==='item'?' source-row':''}">${original}${option}</span>`
+}
 const doc=(p,t,b='Reviewed')=>localRef(b,p,ic('file-text',16)+' '+safe(t)),book=(p,t)=>doc(p,t||'Book PDF '+p,'Book');
 // Optional local reference access. Only known kit names are kept in memory, never serialized in progress backups.
 const privateFiles=new Map();
@@ -2201,7 +2246,7 @@ function rhythmPage(n){
   <h2 id="idea-title">Read a strip</h2>${fig(bank.guide,'guide')}
   ${href('rhythm/1','Start practice '+ic('arrow-right'),'btn')}
   ${details('Compare patterns',`<h3>Mobitz I</h3>${fig(bank.mobitz1,'mobitz1')}<h3>Mobitz II</h3>${fig(bank.mobitz2,'mobitz2')}`)}
-  ${details('References',bank.extraSources.map(([t,u])=>external(u,text(t))).join(''))}
+  ${details('References',bank.extraSources.map(([t,u])=>external(u,text(t),'ext','rhythm')).join(''))}
   ${moreTools('page-rhythm')}</section>
   ${flags?`<section class="box"><h2>Flagged for review</h2>${flags}</section>`:''}
   <section class="box"><h2>All strips</h2>${bank.items.map(link).join('')}</section></div>`
