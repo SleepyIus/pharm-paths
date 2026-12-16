@@ -1014,6 +1014,7 @@ let S=baseState(), ok=true, active='home', K, hi, ruler, parts=[], toastTime, qu
 function toast(msg){$('#toast').textContent=msg;$('#toast').hidden=false;clearTimeout(toastTime);toastTime=setTimeout(()=>$('#toast').hidden=true,3000)}
 // Keep the original key and v1 record format. A checkpoint is the last shared
 // state this tab actually saw, never the current, mutable study object.
+let writeNeeded=false;
 let savedText=null, checkpoint='', pendingSave=null, saveConflict=false;
 const sameValue=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 function setCheckpoint(raw,state){
@@ -1115,11 +1116,72 @@ function syncProgress(){
   return true
  }catch{pauseForConflict();return false}
 }
-// Serialize read/merge/write across windows. Older browsers still compare the
-// stored record on every write, even if they miss a storage notification.
+// In WebKit the next lock holder can still see an older localStorage cache.
+// A separate IndexedDB transaction holds two digests, never study data.
+// Keep the lock until the receipt commits. A tab that still sees the old
+// value waits for the storage event before merging or importing.
+let receiptConnection;
+function receiptDB(){
+ return receiptConnection??=new Promise(resolve=>{
+  const req=indexedDB.open(storeKey+'-sync',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('writes');
+  req.onerror=req.onblocked=()=>resolve(null);
+  req.onsuccess=()=>{
+   const db=req.result;
+   db.onversionchange=()=>{db.close();receiptConnection=null};
+   resolve(db)
+  }
+ }).catch(()=>null)
+}
+async function receipt(value){
+ try{
+  const db=await receiptDB();if(!db)return;
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('writes',value?'readwrite':'readonly'),table=tx.objectStore('writes');
+   const req=value?table.put(value,'last'):table.get('last');
+   tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)
+  })
+ }catch{receiptConnection=null}
+}
+async function fingerprint(raw){
+ if(!raw)return '';
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+ return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+}
+async function storageCaughtUp(){
+ const last=await receipt();
+ if(!last||Date.now()-last.time>5000)return true;
+ const deadline=performance.now()+1500;
+ while(true){
+  const raw=localStorage.getItem(storeKey);
+  const digest=await fingerprint(raw);
+  if(digest===last.digest)return true;
+  // A final pagehide flush or an older build can have written a newer
+  // record outside the lock. Only the known superseded value must wait.
+  if(digest!==last.previous&&raw!==null)return true;
+  if(performance.now()>=deadline)return false;
+  await new Promise(resolve=>{
+   const done=()=>{clearTimeout(timer);window.removeEventListener('storage',done);resolve()};
+   const timer=setTimeout(done,40);window.addEventListener('storage',done)
+  })
+ }
+}
 function withProgressLock(action){
- if(navigator.locks?.request)return navigator.locks.request(storeKey,action);
- return Promise.resolve(action())
+ if(!navigator.locks?.request)return Promise.resolve(action());
+ return navigator.locks.request(storeKey,async()=>{
+  const guarded=!!(crypto.subtle&&await receiptDB());
+  if(guarded&&!await storageCaughtUp()){
+   pauseForConflict();return false
+  }
+  const before=localStorage.getItem(storeKey);
+  const result=action();
+  const written=localStorage.getItem(storeKey);
+  if(guarded&&written&&written!==before){
+   const [previous,digest]=await Promise.all([fingerprint(before),fingerprint(written)]);
+   await receipt({previous,digest,time:Date.now()})
+  }
+  return result
+ })
 }
 function writeProgress(){
  if(!syncProgress())return false;
@@ -1133,15 +1195,19 @@ function writeProgress(){
 function save(){
  if(saveConflict||!checkpoint)return false;
  if(!navigator.locks?.request)return writeProgress();
+ writeNeeded=true;
  if(!pendingSave){
   pendingSave=withProgressLock(()=>{
-   pendingSave=null;return writeProgress()
-  }).catch(()=>{pendingSave=null;return progressStatus(false)})
+   writeNeeded=false;return writeProgress()
+  }).catch(()=>{writeNeeded=false;return progressStatus(false)}).finally(()=>{
+   pendingSave=null;
+   if(writeNeeded&&!saveConflict)save()
+  })
  }
  return true
 }
 async function refreshStudy(){
- if(pendingSave)await pendingSave;
+ while(pendingSave)await pendingSave;
  if(!ok||!syncProgress()){toast('Export progress first. This browser could not save your changes.');return}
  const url=new URL(location.href);
  if(url.protocol==='file:')location.reload();
@@ -1672,7 +1738,7 @@ function startApp(){
  K=JSON.parse($('#answers').textContent);
  loadProgress();
  // A tab can close before its queued browser lock is granted.
- window.addEventListener('pagehide',()=>{if(pendingSave)writeProgress()});
+ window.addEventListener('pagehide',()=>{if(writeNeeded)writeProgress()});
  $('#tools').insertAdjacentHTML('beforeend',[['search','Search pathway'],['theme','Switch light or dark mode'],['settings','Settings and progress']].map(([k,t],i)=>btn(k,ic(['search','moon','settings-2'][i],20),'icon',`title="${t}" aria-label="${t}"`)).join(''));
  applyTheme();hi=StudyHighlights.create({getState:sharedMarks,onChange:saveSharedMarks});ruler=StudyReadingBar.create($('#bar'));
  window.addEventListener('hashchange',()=>{if(!importPending)render()});
@@ -2060,7 +2126,7 @@ async function applyImport(mode,expectedUndo){
  const fromHash=location.hash;
  const preview=pendingBackup,undo=mode==='undo',expected=undo?JSON.stringify(S):previewState;
  const status=$('#transfer');
- if(pendingSave)await pendingSave;
+ while(pendingSave)await pendingSave;
  try{
   await withProgressLock(()=>{
    if(!status.isConnected||!modal.open)return;
