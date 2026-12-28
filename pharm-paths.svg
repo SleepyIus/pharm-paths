@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-label="Pharmacology Study Paths">
+  <rect width="128" height="128" rx="30" fill="#0c5c51"/>
+  <path fill="#a8ead3" d="M15 67Q40 69 61 88v22Q40 96 15 95zm98 0Q88 69 67 88v22q21-14 46-15z"/>
+  <path fill="#fffdf3" d="M23 57Q45 60 61 79v22Q45 85 23 83zm82 0Q83 60 67 79v22q16-16 38-18z"/>
+  <g transform="translate(66 39) rotate(-43) scale(.9)">
+    <path fill="#fffdf3" d="M-3-16h-14a16 16 0 0 0 0 32h14z"/>
+    <path fill="#ffca72" d="M3-16h14a16 16 0 0 1 0 32H3z"/>
+  </g>
+  <path d="M32 23v16m-8-8h16" stroke="#ffca72" stroke-width="7.5" stroke-linecap="round"/>
+</svg>
